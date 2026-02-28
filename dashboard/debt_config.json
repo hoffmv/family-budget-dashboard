@@ -1,0 +1,108 @@
+{
+  "monthly_surplus": 1520.00,
+  "database_path": "./actual-budget.sqlite",
+  "debts": [
+    {
+      "id": "alex_loan",
+      "creditor": "Alex Loan",
+      "balance": 12758.61,
+      "apr": 10.00,
+      "min_payment": 1250.00,
+      "payment_account": "NFCU 9864",
+      "excluded": false
+    },
+    {
+      "id": "hd_loan",
+      "creditor": "HD Loan",
+      "balance": 17263.19,
+      "apr": 5.94,
+      "min_payment": 600.00,
+      "payment_account": "USAA 5938",
+      "excluded": false
+    },
+    {
+      "id": "nfcu_personal",
+      "creditor": "NFCU Personal Loan",
+      "balance": 22784.35,
+      "apr": 16.79,
+      "min_payment": 620.84,
+      "payment_account": "NFCU 9864",
+      "excluded": false
+    },
+    {
+      "id": "usaa_cc",
+      "creditor": "USAA Credit Card",
+      "balance": 23791.85,
+      "apr": 17.15,
+      "min_payment": 570.00,
+      "payment_account": "USAA 5946",
+      "excluded": false
+    },
+    {
+      "id": "nfcu_platinum",
+      "creditor": "NFCU Platinum",
+      "balance": 24434.87,
+      "apr": 9.74,
+      "min_payment": 500.00,
+      "payment_account": "NFCU 9864",
+      "excluded": false
+    },
+    {
+      "id": "greensky",
+      "creditor": "Greensky (Windows)",
+      "balance": 28820.33,
+      "apr": 9.99,
+      "min_payment": 331.88,
+      "payment_account": "USAA 5938",
+      "excluded": false
+    },
+    {
+      "id": "amex_clear",
+      "creditor": "AMEX Clear",
+      "balance": 30674.80,
+      "apr": 16.74,
+      "min_payment": 750.00,
+      "payment_account": "USAA 5938",
+      "excluded": false
+    },
+    {
+      "id": "kia_stinger",
+      "creditor": "Kia Stinger Loan",
+      "balance": 34653.90,
+      "apr": 5.44,
+      "min_payment": 1050.78,
+      "payment_account": "NFCU 9864",
+      "excluded": false
+    },
+    {
+      "id": "rocket_mortgage",
+      "creditor": "Rocket Mortgage",
+      "balance": 332602.51,
+      "apr": 5.13,
+      "min_payment": 2604.11,
+      "payment_account": "USAA 5938",
+      "excluded": true,
+      "exclude_reason": "Long-term, separate strategy"
+    },
+    {
+      "id": "amex_platinum",
+      "creditor": "AMEX Platinum",
+      "balance": 805.52,
+      "apr": 0.0,
+      "min_payment": 805.52,
+      "payment_account": "USAA 5938",
+      "excluded": true,
+      "exclude_reason": "Paid in full monthly"
+    },
+    {
+      "id": "iva_cc",
+      "creditor": "Iva CC",
+      "balance": 25448.66,
+      "apr": 0.0,
+      "min_payment": 0.0,
+      "payment_account": "N/A",
+      "excluded": true,
+      "exclude_reason": "Wife handles this"
+    }
+  ]
+}

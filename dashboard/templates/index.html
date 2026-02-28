@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debt Payoff Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg-primary: #1b1d2a;
+  --bg-secondary: #242638;
+  --bg-card: #2c2e42;
+  --bg-hover: #353750;
+  --border: #3a3c52;
+  --text-primary: #e4e5eb;
+  --text-secondary: #9799ab;
+  --text-muted: #6b6d80;
+  --accent-blue: #6772e5;
+  --accent-green: #3ecf8e;
+  --accent-red: #e5576c;
+  --accent-orange: #f5a623;
+  --accent-purple: #9b59b6;
+  --accent-cyan: #00bcd4;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0 30px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 30px;
+}
+
+header h1 { font-size: 1.5rem; font-weight: 600; }
+header .subtitle { color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px; }
+
+.db-note {
+  background: var(--bg-card);
+  border: 1px solid var(--accent-orange);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  color: var(--accent-orange);
+}
+
+/* ── Strategy Toggle ── */
+.strategy-toggle {
+  display: flex;
+  gap: 0;
+  margin-bottom: 24px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  width: fit-content;
+}
+
+.strategy-btn {
+  padding: 10px 24px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  transition: background 0.15s, color 0.15s;
+  border-right: 1px solid var(--border);
+}
+
+.strategy-btn:last-child { border-right: none; }
+.strategy-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.strategy-btn.active-custom {
+  background: rgba(0,188,212,0.15);
+  color: var(--accent-cyan);
+}
+
+.strategy-btn.active-avalanche {
+  background: rgba(62,207,142,0.15);
+  color: var(--accent-green);
+}
+
+.strategy-btn.active-snowball {
+  background: rgba(229,87,108,0.15);
+  color: var(--accent-red);
+}
+
+/* ── Hero Banner ── */
+.hero-banner {
+  background: linear-gradient(135deg, rgba(103,114,229,0.15), rgba(62,207,142,0.10));
+  border: 1px solid var(--accent-blue);
+  border-radius: 10px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.hero-banner-left h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.hero-banner-left .strategy-label {
+  font-size: 0.78rem;
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+.hero-banner-right { text-align: right; }
+
+.hero-banner-right .payoff-date {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--accent-green);
+  line-height: 1.1;
+}
+
+.hero-banner-right .payoff-detail {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ── Drag & Drop List ── */
+.dnd-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.dnd-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dnd-header h2 { font-size: 1rem; font-weight: 600; }
+
+.dnd-reset-btn {
+  padding: 5px 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, color 0.15s;
+}
+
+.dnd-reset-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.dnd-list {
+  list-style: none;
+  padding: 8px 0;
+}
+
+.dnd-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 20px;
+  cursor: grab;
+  transition: background 0.1s;
+  border-bottom: 1px solid rgba(58,60,82,0.3);
+  user-select: none;
+}
+
+.dnd-item:last-child { border-bottom: none; }
+.dnd-item:hover { background: var(--bg-hover); }
+
+.dnd-item.dragging {
+  opacity: 0.4;
+  background: var(--bg-secondary);
+}
+
+.dnd-item.drag-over {
+  border-top: 2px solid var(--accent-cyan);
+}
+
+.dnd-grip {
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  width: 20px;
+  text-align: center;
+  line-height: 1;
+}
+
+.dnd-rank {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.dnd-rank.first {
+  background: rgba(0,188,212,0.2);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.dnd-info { flex: 1; }
+.dnd-name { font-size: 0.88rem; font-weight: 600; }
+
+.dnd-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.dnd-balance {
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: right;
+  min-width: 100px;
+}
+
+/* ── Summary cards ── */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.summary-card .label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+
+.summary-card .value {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.summary-card .value.green { color: var(--accent-green); }
+.summary-card .value.red { color: var(--accent-red); }
+.summary-card .value.blue { color: var(--accent-blue); }
+.summary-card .value.orange { color: var(--accent-orange); }
+
+/* ── Progress bar ── */
+.progress-section { margin-bottom: 30px; }
+
+.progress-bar-container {
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  height: 28px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--border);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+  transition: width 0.5s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-width: 40px;
+}
+
+.progress-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+/* ── Tables ── */
+.section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-header h2 { font-size: 1rem; font-weight: 600; }
+
+.section-header .badge {
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.badge-blue { background: rgba(103,114,229,0.2); color: var(--accent-blue); }
+.badge-green { background: rgba(62,207,142,0.2); color: var(--accent-green); }
+.badge-red { background: rgba(229,87,108,0.2); color: var(--accent-red); }
+.badge-purple { background: rgba(155,89,182,0.2); color: var(--accent-purple); }
+.badge-cyan { background: rgba(0,188,212,0.2); color: var(--accent-cyan); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(58,60,82,0.5);
+  white-space: nowrap;
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover { background: var(--bg-hover); }
+
+.text-right { text-align: right; }
+.text-green { color: var(--accent-green); }
+.text-red { color: var(--accent-red); }
+.text-orange { color: var(--accent-orange); }
+.text-muted { color: var(--text-muted); }
+
+/* ── Comparison ── */
+.comparison-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.comparison-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.comparison-box.primary { border-color: var(--accent-green); border-width: 2px; }
+
+.comparison-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.comparison-header h3 { font-size: 0.9rem; }
+
+.comparison-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+
+.comparison-stat {
+  background: var(--bg-card);
+  padding: 14px;
+  text-align: center;
+}
+
+.comparison-stat .stat-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.comparison-stat .stat-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.savings-banner {
+  background: rgba(62,207,142,0.1);
+  border: 1px solid rgba(62,207,142,0.3);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.savings-banner strong { color: var(--accent-green); }
+
+/* ── What-if slider ── */
+.slider-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.slider-row label { font-size: 0.85rem; white-space: nowrap; }
+
+.slider-row input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 6px;
+  background: var(--bg-secondary);
+  border-radius: 3px;
+  outline: none;
+}
+
+.slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--accent-blue);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.slider-value {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent-green);
+  min-width: 100px;
+  text-align: center;
+}
+
+/* ── Waterfall ── */
+.waterfall-month {
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(58,60,82,0.5);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.waterfall-month:last-child { border-bottom: none; }
+
+.waterfall-month .month-label {
+  font-weight: 600;
+  font-size: 0.82rem;
+  min-width: 80px;
+}
+
+.waterfall-month .month-event {
+  font-size: 0.72rem;
+  color: var(--accent-green);
+  font-weight: 600;
+  min-width: 140px;
+}
+
+.waterfall-bar-track {
+  flex: 1;
+  display: flex;
+  height: 24px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+
+.waterfall-bar-seg {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.waterfall-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 20px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+}
+
+.waterfall-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.waterfall-legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* ── Charts ── */
+.chart-container {
+  padding: 20px;
+  position: relative;
+  height: 350px;
+}
+
+/* ── Payoff order single table ── */
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .comparison-grid-3 { grid-template-columns: 1fr; }
+  .summary-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+.excluded-table td { color: var(--text-muted); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Debt Payoff Dashboard</h1>
+      <div class="subtitle" id="header-subtitle">Custom Order Strategy</div>
+    </div>
+    <a href="/" style="background:var(--bg-card);color:var(--text-secondary);padding:7px 16px;border-radius:8px;text-decoration:none;font-size:0.8rem;border:1px solid var(--border);transition:all 0.2s;white-space:nowrap"
+       onmouseover="this.style.color='var(--accent-green)';this.style.borderColor='var(--accent-green)'"
+       onmouseout="this.style.color='var(--text-secondary)';this.style.borderColor='var(--border)'"
+    >&larr; Actual Budget</a>
+  </header>
+
+  <!-- Strategy Toggle -->
+  <div class="strategy-toggle" id="strategy-toggle">
+    <button class="strategy-btn active-custom" data-strategy="custom">Custom Order</button>
+    <button class="strategy-btn" data-strategy="avalanche">Avalanche</button>
+    <button class="strategy-btn" data-strategy="snowball">Snowball</button>
+  </div>
+
+  <!-- Hero Banner -->
+  <div class="hero-banner" id="hero-banner">
+    <div class="hero-banner-left">
+      <h2 id="hero-title">First Target Payoff</h2>
+      <div class="strategy-label" id="hero-label"></div>
+    </div>
+    <div class="hero-banner-right">
+      <div class="payoff-date" id="hero-payoff-date">--</div>
+      <div class="payoff-detail" id="hero-payoff-detail"></div>
+    </div>
+  </div>
+
+  <!-- Drag & Drop Custom Order (only visible in custom mode) -->
+  <div class="dnd-section" id="dnd-section">
+    <div class="dnd-header">
+      <h2>Payment Priority Order</h2>
+      <button class="dnd-reset-btn" id="dnd-reset">Reset to Default</button>
+    </div>
+    <ul class="dnd-list" id="dnd-list"></ul>
+  </div>
+
+  <!-- Progress Tracker -->
+  <div class="progress-section">
+    <div class="summary-row" id="summary-cards"></div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" id="progress-bar">0%</div>
+    </div>
+    <div class="progress-labels">
+      <span id="progress-paid">$0 paid</span>
+      <span id="progress-remaining">$0 remaining</span>
+    </div>
+  </div>
+
+  <!-- What-If Slider -->
+  <div class="slider-section">
+    <div class="slider-row">
+      <label>Monthly Extra Payment:</label>
+      <input type="range" id="extra-slider" min="0" max="5000" step="50" value="1520">
+      <div class="slider-value" id="extra-value">$1,520</div>
+    </div>
+  </div>
+
+  <!-- Savings Banner -->
+  <div class="savings-banner" id="savings-banner"></div>
+
+  <!-- 3-way Comparison -->
+  <div class="comparison-grid-3" id="comparison-grid"></div>
+
+  <!-- Debt Overview -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Debt Overview</h2>
+      <span class="badge badge-blue" id="debt-count">0 debts</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Creditor</th>
+          <th class="text-right">Balance</th>
+          <th class="text-right">APR</th>
+          <th class="text-right">Min Payment</th>
+          <th class="text-right">Monthly Interest</th>
+          <th>Payment Account</th>
+        </tr>
+      </thead>
+      <tbody id="debt-table-body"></tbody>
+      <tfoot id="debt-table-foot"></tfoot>
+    </table>
+  </div>
+
+  <!-- Active Strategy Payoff Order -->
+  <div class="section">
+    <div class="section-header">
+      <h2 id="payoff-order-title">Payoff Order</h2>
+      <span id="payoff-order-badge" class="badge badge-cyan">Custom</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Creditor</th>
+          <th class="text-right">Balance</th>
+          <th class="text-right">Interest Paid</th>
+          <th>Payoff Date</th>
+        </tr>
+      </thead>
+      <tbody id="active-payoff-order"></tbody>
+    </table>
+  </div>
+
+  <!-- Balance Over Time Chart -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Balance Over Time</h2>
+    </div>
+    <div class="chart-container">
+      <canvas id="balance-chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Waterfall -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Monthly Payment Waterfall</h2>
+      <span class="badge badge-cyan" id="waterfall-badge">Custom Order</span>
+    </div>
+    <div class="waterfall-colors" id="waterfall-legend"></div>
+    <div id="waterfall-body" style="max-height:500px;overflow-y:auto"></div>
+  </div>
+
+  <!-- Excluded debts -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Excluded from Strategy</h2>
+    </div>
+    <table class="excluded-table">
+      <thead>
+        <tr>
+          <th>Creditor</th>
+          <th class="text-right">Balance</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody id="excluded-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const DEBT_COLORS = [
+  '#6772e5','#3ecf8e','#e5576c','#f5a623','#9b59b6',
+  '#00bcd4','#e91e63','#8bc34a','#ff9800','#607d8b'
+];
+
+const LS_KEY = 'debt_dashboard_custom_order';
+
+let balanceChart = null;
+let debounceTimer = null;
+let activeStrategy = 'custom';  // 'custom' | 'avalanche' | 'snowball'
+let customOrder = null;         // array of debt IDs, set on first load
+let defaultOrder = null;        // from the server
+let debtsCache = null;          // cached debt data for DnD renders
+
+// ── Utilities ──
+
+function fmt(n) {
+  return '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
+function fmtInt(n) {
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+
+function saveCustomOrder() {
+  localStorage.setItem(LS_KEY, JSON.stringify(customOrder));
+}
+
+function loadCustomOrder() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(LS_KEY));
+    if (Array.isArray(stored) && stored.length > 0) return stored;
+  } catch {}
+  return null;
+}
+
+// ── API ──
+
+async function fetchDebts() {
+  const res = await fetch('api/debts');
+  return res.json();
+}
+
+async function fetchStrategies(extra, order) {
+  let url = `api/strategies?extra=${extra}`;
+  if (order && order.length) {
+    url += `&custom_order=${order.join(',')}`;
+  }
+  const res = await fetch(url);
+  return res.json();
+}
+
+// ── Strategy Toggle ──
+
+function setActiveStrategy(strategy) {
+  activeStrategy = strategy;
+  document.querySelectorAll('.strategy-btn').forEach(btn => {
+    btn.className = 'strategy-btn';
+    if (btn.dataset.strategy === strategy) {
+      btn.classList.add(`active-${strategy}`);
+    }
+  });
+
+  // Show/hide DnD
+  document.getElementById('dnd-section').classList.toggle('hidden', strategy !== 'custom');
+
+  // Update subtitle
+  const subtitles = {
+    custom: 'Custom Order Strategy',
+    avalanche: 'Avalanche Strategy (Highest APR First)',
+    snowball: 'Snowball Strategy (Lowest Balance First)',
+  };
+  document.getElementById('header-subtitle').textContent = subtitles[strategy];
+}
+
+document.getElementById('strategy-toggle').addEventListener('click', e => {
+  const btn = e.target.closest('.strategy-btn');
+  if (!btn) return;
+  setActiveStrategy(btn.dataset.strategy);
+  refresh();
+});
+
+// ── Drag & Drop ──
+
+let dragSrcIndex = null;
+
+function renderDndList() {
+  if (!debtsCache || !customOrder) return;
+  const list = document.getElementById('dnd-list');
+  const debtMap = {};
+  debtsCache.active.forEach(d => { debtMap[d.id] = d; });
+
+  list.innerHTML = customOrder.map((id, i) => {
+    const d = debtMap[id];
+    if (!d) return '';
+    return `<li class="dnd-item" draggable="true" data-id="${id}" data-index="${i}">
+      <span class="dnd-grip">\u2630</span>
+      <span class="dnd-rank ${i === 0 ? 'first' : ''}">${i + 1}</span>
+      <div class="dnd-info">
+        <div class="dnd-name">${d.creditor}</div>
+        <div class="dnd-meta">${d.apr.toFixed(2)}% APR &middot; ${fmt(d.min_payment)} min</div>
+      </div>
+      <div class="dnd-balance">${fmt(d.balance)}</div>
+    </li>`;
+  }).join('');
+
+  // Attach drag handlers
+  list.querySelectorAll('.dnd-item').forEach(item => {
+    item.addEventListener('dragstart', onDragStart);
+    item.addEventListener('dragover', onDragOver);
+    item.addEventListener('dragenter', onDragEnter);
+    item.addEventListener('dragleave', onDragLeave);
+    item.addEventListener('drop', onDrop);
+    item.addEventListener('dragend', onDragEnd);
+
+    // Touch support
+    item.addEventListener('touchstart', onTouchStart, {passive: false});
+    item.addEventListener('touchmove', onTouchMove, {passive: false});
+    item.addEventListener('touchend', onTouchEnd);
+  });
+}
+
+function onDragStart(e) {
+  dragSrcIndex = parseInt(this.dataset.index);
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+}
+
+function onDragEnter(e) {
+  e.preventDefault();
+  this.classList.add('drag-over');
+}
+
+function onDragLeave() {
+  this.classList.remove('drag-over');
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  this.classList.remove('drag-over');
+  const targetIndex = parseInt(this.dataset.index);
+  if (dragSrcIndex === null || dragSrcIndex === targetIndex) return;
+
+  // Reorder
+  const moved = customOrder.splice(dragSrcIndex, 1)[0];
+  customOrder.splice(targetIndex, 0, moved);
+  saveCustomOrder();
+  renderDndList();
+  refresh();
+}
+
+function onDragEnd() {
+  this.classList.remove('dragging');
+  document.querySelectorAll('.dnd-item').forEach(el => el.classList.remove('drag-over'));
+}
+
+// Touch-based drag & drop for mobile
+let touchItem = null;
+let touchStartY = 0;
+let touchClone = null;
+
+function onTouchStart(e) {
+  touchItem = this;
+  dragSrcIndex = parseInt(this.dataset.index);
+  touchStartY = e.touches[0].clientY;
+  this.classList.add('dragging');
+}
+
+function onTouchMove(e) {
+  e.preventDefault();
+  if (!touchItem) return;
+  const touch = e.touches[0];
+  const target = document.elementFromPoint(touch.clientX, touch.clientY);
+  document.querySelectorAll('.dnd-item').forEach(el => el.classList.remove('drag-over'));
+  const item = target?.closest?.('.dnd-item');
+  if (item && item !== touchItem) item.classList.add('drag-over');
+}
+
+function onTouchEnd(e) {
+  if (!touchItem) return;
+  touchItem.classList.remove('dragging');
+  const touch = e.changedTouches[0];
+  const target = document.elementFromPoint(touch.clientX, touch.clientY);
+  const item = target?.closest?.('.dnd-item');
+  document.querySelectorAll('.dnd-item').forEach(el => el.classList.remove('drag-over'));
+  if (item && item !== touchItem) {
+    const targetIndex = parseInt(item.dataset.index);
+    const moved = customOrder.splice(dragSrcIndex, 1)[0];
+    customOrder.splice(targetIndex, 0, moved);
+    saveCustomOrder();
+    renderDndList();
+    refresh();
+  }
+  touchItem = null;
+}
+
+// Reset button
+document.getElementById('dnd-reset').addEventListener('click', () => {
+  if (!defaultOrder) return;
+  customOrder = [...defaultOrder];
+  saveCustomOrder();
+  renderDndList();
+  refresh();
+});
+
+// ── Rendering ──
+
+function renderHero(data) {
+  const strat = data[activeStrategy];
+  const summary = strat.summary;
+  const firstPayoff = summary.payoff_order[0];
+
+  const titleEl = document.getElementById('hero-title');
+  const labelEl = document.getElementById('hero-label');
+  const dateEl = document.getElementById('hero-payoff-date');
+  const detailEl = document.getElementById('hero-payoff-detail');
+
+  if (activeStrategy === 'custom' && data.custom.first_target) {
+    const ft = data.custom.first_target;
+    titleEl.textContent = `${ft.creditor} Payoff Target`;
+    labelEl.textContent = `Priority #1 \u2014 All $${data.extra_payment.toLocaleString()} extra directed here first`;
+    dateEl.textContent = ft.payoff_date;
+    detailEl.textContent = `Month ${ft.month} \u2022 ${fmt(ft.total_interest)} interest \u2022 ${fmt(ft.original_balance)} principal`;
+  } else if (firstPayoff) {
+    const labels = {
+      custom: 'Custom Order',
+      avalanche: 'Avalanche (Highest APR First)',
+      snowball: 'Snowball (Lowest Balance First)',
+    };
+    titleEl.textContent = `First Payoff: ${firstPayoff.creditor}`;
+    labelEl.textContent = labels[activeStrategy];
+    dateEl.textContent = firstPayoff.payoff_date;
+    detailEl.textContent = `Month ${firstPayoff.month} \u2022 ${fmt(firstPayoff.total_interest)} interest`;
+  }
+
+  // Color the hero border to match active strategy
+  const banner = document.getElementById('hero-banner');
+  banner.style.borderColor = {
+    custom: 'var(--accent-cyan)',
+    avalanche: 'var(--accent-green)',
+    snowball: 'var(--accent-red)',
+  }[activeStrategy];
+}
+
+function renderSummary(debts, data) {
+  const t = debts.totals;
+  const active = data[activeStrategy].summary;
+  const stratLabel = {custom:'Custom', avalanche:'Avalanche', snowball:'Snowball'}[activeStrategy];
+  const html = `
+    <div class="summary-card">
+      <div class="label">Total Debt (Active)</div>
+      <div class="value red">${fmt(t.balance)}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total Min Payments</div>
+      <div class="value">${fmt(t.min_payments)}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Monthly Interest Cost</div>
+      <div class="value orange">${fmt(t.monthly_interest)}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Debt-Free (${stratLabel})</div>
+      <div class="value green">${active.debt_free_date}</div>
+    </div>
+  `;
+  document.getElementById('summary-cards').innerHTML = html;
+}
+
+function renderDebtTable(debts) {
+  const tbody = document.getElementById('debt-table-body');
+  const tfoot = document.getElementById('debt-table-foot');
+  document.getElementById('debt-count').textContent = debts.active.length + ' debts';
+
+  tbody.innerHTML = [...debts.active]
+    .sort((a, b) => b.apr - a.apr)
+    .map(d => `
+      <tr>
+        <td>${d.creditor}</td>
+        <td class="text-right">${fmt(d.balance)}</td>
+        <td class="text-right">${d.apr.toFixed(2)}%</td>
+        <td class="text-right">${fmt(d.min_payment)}</td>
+        <td class="text-right text-orange">${fmt(d.monthly_interest)}</td>
+        <td class="text-muted">${d.payment_account}</td>
+      </tr>
+    `).join('');
+
+  tfoot.innerHTML = `
+    <tr style="font-weight:700;border-top:2px solid var(--border)">
+      <td>TOTAL</td>
+      <td class="text-right">${fmt(debts.totals.balance)}</td>
+      <td></td>
+      <td class="text-right">${fmt(debts.totals.min_payments)}</td>
+      <td class="text-right text-orange">${fmt(debts.totals.monthly_interest)}</td>
+      <td></td>
+    </tr>
+  `;
+
+  document.getElementById('excluded-table-body').innerHTML = debts.excluded.map(d => `
+    <tr>
+      <td>${d.creditor}</td>
+      <td class="text-right">${fmt(d.balance)}</td>
+      <td>${d.exclude_reason || ''}</td>
+    </tr>
+  `).join('');
+}
+
+function renderComparison(data) {
+  const cu = data.custom.summary;
+  const a = data.avalanche.summary;
+  const s = data.snowball.summary;
+
+  // Banner: contextual to active strategy
+  const banner = document.getElementById('savings-banner');
+  const active = data[activeStrategy].summary;
+
+  if (activeStrategy === 'avalanche') {
+    const saved = s.total_interest - a.total_interest;
+    banner.innerHTML = `Avalanche saves <strong>${fmt(saved)}</strong> in interest and <strong>${s.total_months - a.total_months} months</strong> vs Snowball`;
+  } else if (activeStrategy === 'snowball') {
+    const cost = s.total_interest - a.total_interest;
+    banner.innerHTML = `Snowball costs <strong>${fmt(cost)}</strong> more interest than Avalanche &mdash; but pays smallest debts first for quick wins`;
+  } else {
+    const vsAval = cu.total_interest - a.total_interest;
+    const vsSnow = s.total_interest - cu.total_interest;
+    if (vsAval <= 0) {
+      banner.innerHTML = `Your custom order saves <strong>${fmt(vsSnow)}</strong> vs Snowball and matches or beats Avalanche`;
+    } else {
+      banner.innerHTML = `Custom order costs <strong>${fmt(vsAval)}</strong> more than Avalanche, but saves <strong>${fmt(vsSnow)}</strong> vs Snowball`;
+    }
+  }
+
+  const grid = document.getElementById('comparison-grid');
+
+  function box(key, label, summary, badge) {
+    const isPrimary = key === activeStrategy;
+    return `
+      <div class="comparison-box ${isPrimary ? 'primary' : ''}">
+        <div class="comparison-header">
+          <h3>${label}</h3>
+          ${badge}
+        </div>
+        <div class="comparison-stats">
+          <div class="comparison-stat">
+            <div class="stat-label">Debt-Free</div>
+            <div class="stat-value">${summary.debt_free_date}</div>
+          </div>
+          <div class="comparison-stat">
+            <div class="stat-label">Months</div>
+            <div class="stat-value">${summary.total_months}</div>
+          </div>
+          <div class="comparison-stat">
+            <div class="stat-label">Total Interest</div>
+            <div class="stat-value text-red">${fmtInt(summary.total_interest)}</div>
+          </div>
+          <div class="comparison-stat">
+            <div class="stat-label">Total Paid</div>
+            <div class="stat-value">${fmtInt(summary.total_paid)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  grid.innerHTML =
+    box('custom', 'Custom Order', cu, '<span class="badge badge-cyan">YOUR PLAN</span>') +
+    box('avalanche', 'Avalanche', a, '<span class="badge badge-green">Highest APR</span>') +
+    box('snowball', 'Snowball', s, '<span class="badge badge-red">Lowest Balance</span>');
+}
+
+function renderPayoffOrder(data) {
+  const strat = data[activeStrategy];
+  const order = strat.summary.payoff_order;
+
+  document.getElementById('active-payoff-order').innerHTML = order.map((d, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${d.creditor}</td>
+      <td class="text-right">${fmt(d.original_balance)}</td>
+      <td class="text-right text-red">${fmt(d.total_interest)}</td>
+      <td>${d.payoff_date}</td>
+    </tr>
+  `).join('');
+
+  const titles = {custom:'Custom Payoff Order', avalanche:'Avalanche Payoff Order', snowball:'Snowball Payoff Order'};
+  const badgeTexts = {custom:'Your Order', avalanche:'Highest APR First', snowball:'Lowest Balance First'};
+  const badgeClasses2 = {custom:'badge badge-cyan', avalanche:'badge badge-green', snowball:'badge badge-red'};
+  document.getElementById('payoff-order-title').textContent = titles[activeStrategy];
+  const poBadge = document.getElementById('payoff-order-badge');
+  poBadge.textContent = badgeTexts[activeStrategy];
+  poBadge.className = badgeClasses2[activeStrategy];
+}
+
+function renderBalanceChart(data) {
+  const cSchedule = data.custom.schedule;
+  const aSchedule = data.avalanche.schedule;
+  const sSchedule = data.snowball.schedule;
+
+  const maxLen = Math.max(cSchedule.length, aSchedule.length, sSchedule.length);
+  const labels = [];
+  for (let i = 0; i < maxLen; i++) labels.push(`Mo ${i + 1}`);
+
+  function balances(schedule) {
+    const arr = schedule.map(s => s.total_balance);
+    while (arr.length < maxLen) arr.push(0);
+    return arr;
+  }
+
+  // Active strategy gets a solid fill line; others get dashed
+  function makeDataset(key, label, schedule, color) {
+    const isActive = key === activeStrategy;
+    return {
+      label,
+      data: balances(schedule),
+      borderColor: color,
+      backgroundColor: isActive ? color.replace(')', ',0.08)').replace('rgb', 'rgba') : 'transparent',
+      fill: isActive,
+      tension: 0.3,
+      pointRadius: 0,
+      borderWidth: isActive ? 3 : 2,
+      borderDash: isActive ? [] : [6, 3],
+    };
+  }
+
+  if (balanceChart) balanceChart.destroy();
+
+  balanceChart = new Chart(document.getElementById('balance-chart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        makeDataset('custom', 'Custom Order', cSchedule, 'rgb(0,188,212)'),
+        makeDataset('avalanche', 'Avalanche', aSchedule, 'rgb(62,207,142)'),
+        makeDataset('snowball', 'Snowball', sSchedule, 'rgb(229,87,108)'),
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { labels: { color: '#9799ab' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: '#6b6d80', maxTicksLimit: 20 },
+          grid: { color: 'rgba(58,60,82,0.3)' },
+        },
+        y: {
+          ticks: { color: '#6b6d80', callback: v => fmtInt(v) },
+          grid: { color: 'rgba(58,60,82,0.3)' },
+        },
+      },
+    },
+  });
+}
+
+function renderWaterfall(data, debts) {
+  const strat = data[activeStrategy];
+  const waterfall = strat.waterfall;
+  const payoffOrder = strat.summary.payoff_order;
+
+  // Badge
+  const badgeLabels = {
+    custom: 'Custom Order',
+    avalanche: 'Avalanche',
+    snowball: 'Snowball',
+  };
+  const badgeClasses = {custom:'badge-cyan', avalanche:'badge-green', snowball:'badge-red'};
+  const badge = document.getElementById('waterfall-badge');
+  badge.textContent = badgeLabels[activeStrategy];
+  badge.className = `badge ${badgeClasses[activeStrategy]}`;
+
+  // Payoff month annotations
+  const payoffByMonth = {};
+  payoffOrder.forEach(d => {
+    if (!payoffByMonth[d.month]) payoffByMonth[d.month] = [];
+    payoffByMonth[d.month].push(d.creditor);
+  });
+
+  // Assign colors
+  const colorMap = {};
+  debts.active.forEach((d, i) => { colorMap[d.creditor] = DEBT_COLORS[i % DEBT_COLORS.length]; });
+
+  // Legend
+  document.getElementById('waterfall-legend').innerHTML = debts.active.map(d =>
+    `<div class="waterfall-legend-item">
+      <div class="waterfall-legend-swatch" style="background:${colorMap[d.creditor]}"></div>
+      ${d.creditor}
+    </div>`
+  ).join('');
+
+  // Key months: first 6, payoff months, last
+  const payoffMonths = new Set(payoffOrder.map(d => d.month));
+  const keyMonths = [];
+  for (let i = 0; i < waterfall.length; i++) {
+    const m = waterfall[i].month;
+    if (m <= 6 || payoffMonths.has(m) || m === waterfall.length) {
+      keyMonths.push(i);
+    }
+  }
+
+  const body = document.getElementById('waterfall-body');
+  const extra = data.extra_payment;
+
+  body.innerHTML = keyMonths.map(idx => {
+    const w = waterfall[idx];
+    if (!w.allocations.length) return '';
+    const total = w.allocations.reduce((s, a) => s + a.amount, 0);
+
+    const bars = w.allocations.map(a => {
+      const pct = Math.max((a.amount / Math.max(total, extra)) * 100, 2);
+      const color = colorMap[a.creditor] || '#666';
+      const label = a.amount >= 100 ? `$${Math.round(a.amount)}` : '';
+      return `<div class="waterfall-bar-seg" style="width:${pct}%;background:${color}" title="${a.creditor}: ${fmt(a.amount)}">${label}</div>`;
+    }).join('');
+
+    const event = payoffByMonth[w.month]
+      ? payoffByMonth[w.month].map(c => `${c} paid off`).join(', ')
+      : '';
+
+    return `<div class="waterfall-month">
+      <div class="month-label">Month ${w.month}</div>
+      <div class="month-event">${event}</div>
+      <div class="waterfall-bar-track">${bars}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderProgress(debts) {
+  const totalOriginal = debts.active.reduce((s, d) => s + d.balance, 0);
+  const pct = 0;
+  const bar = document.getElementById('progress-bar');
+  bar.style.width = Math.max(pct, 2) + '%';
+  bar.textContent = pct.toFixed(1) + '%';
+  document.getElementById('progress-paid').textContent = `$0 paid so far`;
+  document.getElementById('progress-remaining').textContent = `${fmt(totalOriginal)} remaining`;
+}
+
+// ── Main Refresh ──
+
+async function refresh() {
+  const extra = parseFloat(document.getElementById('extra-slider').value);
+
+  const [debts, strategies] = await Promise.all([
+    fetchDebts(),
+    fetchStrategies(extra, activeStrategy === 'custom' ? customOrder : null),
+  ]);
+
+  debtsCache = debts;
+
+  // Capture default order from server on first load
+  if (!defaultOrder) {
+    defaultOrder = strategies.default_custom_order;
+  }
+
+  // Initialize custom order on first load
+  if (!customOrder) {
+    customOrder = loadCustomOrder();
+    // Validate stored order has all current debt IDs
+    if (customOrder) {
+      const activeIds = new Set(debts.active.map(d => d.id));
+      const storedIds = new Set(customOrder);
+      if (customOrder.length !== activeIds.size || ![...activeIds].every(id => storedIds.has(id))) {
+        customOrder = null; // invalid, reset
+      }
+    }
+    if (!customOrder) {
+      customOrder = strategies.default_custom_order;
+      saveCustomOrder();
+    }
+  }
+
+  renderDndList();
+  renderHero(strategies);
+  renderSummary(debts, strategies);
+  renderDebtTable(debts);
+  renderComparison(strategies);
+  renderPayoffOrder(strategies);
+  renderBalanceChart(strategies);
+  renderWaterfall(strategies, debts);
+  renderProgress(debts);
+}
+
+// Slider
+document.getElementById('extra-slider').addEventListener('input', function () {
+  const val = parseFloat(this.value);
+  document.getElementById('extra-value').textContent = '$' + val.toLocaleString();
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => refresh(), 300);
+});
+
+// Initial load
+refresh();
+</script>
+</body>
+</html>

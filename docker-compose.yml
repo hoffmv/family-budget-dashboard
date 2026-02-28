@@ -1,0 +1,29 @@
+services:
+  actual-server:
+    image: actualbudget/actual-server:latest
+    volumes:
+      - actual-data:/data
+    restart: unless-stopped
+    # No ports exposed — nginx handles external access
+
+  debt-dashboard:
+    build: ./dashboard
+    volumes:
+      - ./dashboard/debt_config.json:/app/debt_config.json:ro
+    restart: unless-stopped
+    # No ports exposed — nginx handles external access
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "5006:5006"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - actual-server
+      - debt-dashboard
+    restart: unless-stopped
+
+volumes:
+  actual-data:
+    external: true
